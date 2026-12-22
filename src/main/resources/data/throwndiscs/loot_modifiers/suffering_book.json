@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_table",
+  "table": "throwndiscs:injected/suffering_book",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/trial_chambers/reward_ominous"
+    }
+  ]
+}

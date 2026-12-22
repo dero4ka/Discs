@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "throwndiscs:soaring",
+    "throwndiscs:seeking",
+    "throwndiscs:splitting",
+    "throwndiscs:grapple",
+    "throwndiscs:drill",
+    "throwndiscs:magnet",
+    "throwndiscs:ricochet"
+  ]
+}

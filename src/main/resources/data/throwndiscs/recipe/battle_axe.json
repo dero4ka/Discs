@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ECE",
+    "RAR",
+    "ECE"
+  ],
+  "key": {
+    "E": { "item": "minecraft:end_crystal" },
+    "C": { "item": "minecraft:crying_obsidian" },
+    "R": { "item": "minecraft:respawn_anchor" },
+    "A": { "item": "minecraft:netherite_axe" }
+  },
+  "result": { "id": "throwndiscs:battle_axe", "count": 1 }
+}

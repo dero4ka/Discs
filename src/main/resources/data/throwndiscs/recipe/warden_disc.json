@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "MEM",
+    "EDE",
+    "MEM"
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:mace"
+    },
+    "E": {
+      "item": "minecraft:echo_shard"
+    },
+    "D": {
+      "item": "throwndiscs:netherite_disc"
+    }
+  },
+  "result": {
+    "id": "throwndiscs:warden_disc",
+    "count": 1
+  }
+}

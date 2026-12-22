@@ -1,0 +1,22 @@
+{
+  "description": {
+    "translate": "enchantment.throwndiscs.seeking"
+  },
+  "supported_items": "#throwndiscs:discs",
+  "primary_items": "#throwndiscs:discs",
+  "weight": 2,
+  "max_level": 5,
+  "min_cost": {
+    "base": 15,
+    "per_level_above_first": 12
+  },
+  "max_cost": {
+    "base": 35,
+    "per_level_above_first": 12
+  },
+  "anvil_cost": 8,
+  "slots": [
+    "mainhand"
+  ],
+  "effects": {}
+}

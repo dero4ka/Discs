@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " H ",
+    "BSB",
+    " R "
+  ],
+  "key": {
+    "H": {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    "B": {
+      "item": "minecraft:beacon"
+    },
+    "S": {
+      "item": "minecraft:netherite_sword"
+    },
+    "R": {
+      "item": "minecraft:breeze_rod"
+    }
+  },
+  "result": {
+    "id": "throwndiscs:dome_blade",
+    "count": 1
+  }
+}

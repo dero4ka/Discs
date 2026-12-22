@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " S ",
+    "CMC",
+    " L "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:sculk_shrieker"
+    },
+    "C": {
+      "item": "minecraft:sculk_catalyst"
+    },
+    "M": {
+      "item": "minecraft:mace"
+    },
+    "L": {
+      "item": "minecraft:sculk_sensor"
+    }
+  },
+  "result": {
+    "id": "throwndiscs:warden_mace",
+    "count": 1
+  }
+}

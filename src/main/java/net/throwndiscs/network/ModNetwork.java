@@ -1,0 +1,79 @@
+package net.throwndiscs.network;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.throwndiscs.GrappleEvents;
+import net.throwndiscs.ThrownDiscs;
+import net.throwndiscs.client.ClientBlast;
+import net.throwndiscs.client.DroneFpv;
+import net.throwndiscs.dome.ClientDomeState;
+import net.throwndiscs.entity.DroneEntity;
+import net.throwndiscs.item.DroneRemoteItem;
+import net.throwndiscs.item.KingStaffItem;
+import net.throwndiscs.item.SunBlessingItem;
+import net.throwndiscs.sun.ClientSunState;
+import net.throwndiscs.sun.SunAbilities;
+
+@EventBusSubscriber(modid = ThrownDiscs.MODID, bus = EventBusSubscriber.Bus.MOD)
+public class ModNetwork {
+    @SubscribeEvent
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToServer(GrapplePayload.TYPE, GrapplePayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        GrappleEvents.activate(player);
+                    }
+                }));
+        // Попадание в купол: клиенты рядом запускают волну по сфере (ClientDomeState не использует клиентских классов)
+        registrar.playToClient(DomeHitPayload.TYPE, DomeHitPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> ClientDomeState.addHit(payload.entityId(),
+                        payload.dx(), payload.dy(), payload.dz(), context.player().level().getGameTime())));
+        // Сам купол: эффекты чужих игроков клиент не получает, поэтому сервер сообщает о куполе отдельно
+        registrar.playToClient(DomeSyncPayload.TYPE, DomeSyncPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> ClientDomeState.sync(payload.entityId(), payload.remaining(),
+                        context.player().level().getGameTime())));
+        // FPV-дрон: ввод пилота (клиент -> сервер) и начало/конец управления (сервер -> клиент)
+        registrar.playToServer(DroneInputPayload.TYPE, DroneInputPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        DroneEntity drone = DroneEntity.registered(player.getUUID());
+                        if (drone != null && drone.isControlled() && drone.level() == player.level()) {
+                            drone.applyInput(payload.forward(), payload.strafe(), payload.vertical(),
+                                    payload.yaw(), payload.pitch(),
+                                    (payload.flags() & DroneInputPayload.FLAG_DETONATE) != 0,
+                                    (payload.flags() & DroneInputPayload.FLAG_EXIT) != 0);
+                        }
+                    }
+                }));
+        registrar.playToClient(DroneStatePayload.TYPE, DroneStatePayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> DroneFpv.onState(payload)));
+        registrar.playToClient(DroneBlastPayload.TYPE, DroneBlastPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> ClientBlast.add(payload)));
+        registrar.playToServer(DroneMenuPayload.TYPE, DroneMenuPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        DroneRemoteItem.handleMenu(player, payload.action(), payload.typeIndex());
+                    }
+                }));
+        // Благословение Солнца: ЛКМ (клиент -> сервер) и эффекты (сервер -> клиент)
+        registrar.playToServer(SunCastPayload.TYPE, SunCastPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player
+                            && player.getMainHandItem().getItem() instanceof SunBlessingItem) {
+                        SunAbilities.cast(player, player.isShiftKeyDown() ? SunAbilities.CROWN : SunAbilities.BEAM);
+                    }
+                }));
+        registrar.playToClient(SunFxPayload.TYPE, SunFxPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> ClientSunState.add(payload, context.player().level().getGameTime())));
+        registrar.playToServer(StaffCommandPayload.TYPE, StaffCommandPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        KingStaffItem.handleScreen(player, payload.action(), payload.command());
+                    }
+                }));
+    }
+}

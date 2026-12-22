@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "RNR",
+    "CNC",
+    "RBR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:deepslate_redstone_ore"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "C": {
+      "item": "minecraft:crimson_hyphae"
+    },
+    "B": {
+      "item": "minecraft:blaze_rod"
+    }
+  },
+  "result": {
+    "id": "throwndiscs:bloody_sword",
+    "count": 1
+  }
+}

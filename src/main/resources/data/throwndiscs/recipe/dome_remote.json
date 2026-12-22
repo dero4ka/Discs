@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "BHB",
+    "HCH",
+    "BRB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:beacon"
+    },
+    "H": {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    "C": {
+      "item": "minecraft:recovery_compass"
+    },
+    "R": {
+      "item": "minecraft:breeze_rod"
+    }
+  },
+  "result": {
+    "id": "throwndiscs:dome_remote",
+    "count": 1
+  }
+}
