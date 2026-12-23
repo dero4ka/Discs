@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " S ",
-    "GRG",
-    " R "
+    "DBD",
+    "DRD",
+    "DRD"
   ],
   "key": {
-    "S": {
-      "item": "minecraft:nether_star"
+    "D": {
+      "item": "minecraft:reinforced_deepslate"
     },
-    "G": {
-      "item": "minecraft:gold_ingot"
+    "B": {
+      "item": "minecraft:beacon"
     },
     "R": {
       "item": "minecraft:end_rod"

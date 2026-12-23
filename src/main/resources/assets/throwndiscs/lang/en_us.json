@@ -91,7 +91,7 @@
   "screen.throwndiscs.staff.hint": "Separate several commands with ;  They run with your own permissions",
   "screen.throwndiscs.staff.save": "Save",
   "screen.throwndiscs.staff.eject": "Remove block",
-  "staff.throwndiscs.ability.command": "Use: run the command from the line",
+  "staff.throwndiscs.ability.command": "LMB: white beam, RMB: run command",
   "staff.throwndiscs.ability.shockwave": "Use: shockwave (power depends on the block)",
   "staff.throwndiscs.ability.smash": "Use: mighty hammer smash",
   "staff.throwndiscs.ability.tnt": "Use: explosion where you look",

@@ -91,7 +91,7 @@
   "screen.throwndiscs.staff.hint": "Несколько команд разделяйте символом ;  Выполняются с вашими правами",
   "screen.throwndiscs.staff.save": "Сохранить",
   "screen.throwndiscs.staff.eject": "Вынуть блок",
-  "staff.throwndiscs.ability.command": "ПКМ: выполнить команду из строки",
+  "staff.throwndiscs.ability.command": "ЛКМ: белый луч, ПКМ: выполнить команду",
   "staff.throwndiscs.ability.shockwave": "ПКМ: ударная волна (сила зависит от блока)",
   "staff.throwndiscs.ability.smash": "ПКМ: мощный удар молотом",
   "staff.throwndiscs.ability.tnt": "ПКМ: взрыв там, куда смотрите",

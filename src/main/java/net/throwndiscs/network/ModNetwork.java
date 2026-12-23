@@ -14,6 +14,8 @@ import net.throwndiscs.entity.DroneEntity;
 import net.throwndiscs.item.DroneRemoteItem;
 import net.throwndiscs.item.KingStaffItem;
 import net.throwndiscs.item.SunBlessingItem;
+import net.throwndiscs.staff.ClientBeamState;
+import net.throwndiscs.staff.StaffBeam;
 import net.throwndiscs.sun.ClientSunState;
 import net.throwndiscs.sun.SunAbilities;
 
@@ -75,5 +77,15 @@ public class ModNetwork {
                         KingStaffItem.handleScreen(player, payload.action(), payload.command());
                     }
                 }));
+        // Белый луч посоха: ЛКМ зажата (клиент -> сервер) и отрисовка (сервер -> клиент)
+        registrar.playToServer(StaffBeamInputPayload.TYPE, StaffBeamInputPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        StaffBeam.fire(player);
+                    }
+                }));
+        registrar.playToClient(StaffBeamPayload.TYPE, StaffBeamPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> ClientBeamState.ACTIVE.put(payload.entityId(),
+                        context.player().level().getGameTime() + 3)));
     }
 }
