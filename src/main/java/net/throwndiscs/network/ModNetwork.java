@@ -13,6 +13,8 @@ import net.throwndiscs.dome.ClientDomeState;
 import net.throwndiscs.entity.DroneEntity;
 import net.throwndiscs.item.DroneRemoteItem;
 import net.throwndiscs.item.KingStaffItem;
+import net.throwndiscs.locator.ClientLocatorState;
+import net.throwndiscs.locator.LocatorServer;
 import net.throwndiscs.item.SunBlessingItem;
 import net.throwndiscs.staff.ClientBeamState;
 import net.throwndiscs.staff.StaffBeam;
@@ -77,6 +79,15 @@ public class ModNetwork {
                         KingStaffItem.handleScreen(player, payload.action(), payload.command());
                     }
                 }));
+        // Локатор игроков: запрос открытого экрана (клиент -> сервер) и список игроков (сервер -> клиент)
+        registrar.playToServer(LocatorRequestPayload.TYPE, LocatorRequestPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        LocatorServer.handleRequest(player);
+                    }
+                }));
+        registrar.playToClient(LocatorDataPayload.TYPE, LocatorDataPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> ClientLocatorState.accept(payload)));
         // Белый луч посоха: ЛКМ зажата (клиент -> сервер) и отрисовка (сервер -> клиент)
         registrar.playToServer(StaffBeamInputPayload.TYPE, StaffBeamInputPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> {

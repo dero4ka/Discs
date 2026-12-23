@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " L ",
+    "RCR",
+    "IOI"
+  ],
+  "key": {
+    "L": { "item": "minecraft:lightning_rod" },
+    "R": { "item": "minecraft:redstone_block" },
+    "C": { "item": "minecraft:recovery_compass" },
+    "I": { "item": "minecraft:iron_block" },
+    "O": { "item": "minecraft:observer" }
+  },
+  "result": {
+    "id": "throwndiscs:player_locator",
+    "count": 1
+  }
+}

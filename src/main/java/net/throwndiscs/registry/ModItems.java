@@ -12,6 +12,7 @@ import net.throwndiscs.item.DomeBladeItem;
 import net.throwndiscs.item.DomeRemoteItem;
 import net.throwndiscs.item.DroneRemoteItem;
 import net.throwndiscs.item.KingStaffItem;
+import net.throwndiscs.item.PlayerLocatorItem;
 import net.throwndiscs.item.SunBlessingItem;
 import net.throwndiscs.item.WardenMaceItem;
 
@@ -57,6 +58,10 @@ public class ModItems {
     // Улучшенное Благословение Солнца: 4 способности на ЛКМ/ПКМ и с Shift (sun/SunAbilities)
     public static final DeferredItem<SunBlessingItem> SUN_BLESSING =
             ITEMS.register("sun_blessing", SunBlessingItem::new);
+
+    // Локатор игроков: ПКМ открывает радар (client/LocatorScreen, locator/LocatorServer)
+    public static final DeferredItem<PlayerLocatorItem> PLAYER_LOCATOR =
+            ITEMS.register("player_locator", PlayerLocatorItem::new);
 
     // Призрачные диски: только визуал для копий от "Раздвоения". Предметами в игре не используются,
     // в творческой вкладке их нет, дисками (броском/возвратом) они не являются.
