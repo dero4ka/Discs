@@ -58,10 +58,10 @@ public class KingStaffScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g, mouseX, mouseY, partialTick);
+        // super.render сам рисует размытый фон и кнопки; текст - только после него, иначе он размоется вместе с фоном
+        super.render(g, mouseX, mouseY, partialTick);
         g.drawCenteredString(font, title, width / 2, height / 2 - 44, 0xFFFFC832);
         g.drawCenteredString(font, Component.translatable("screen.throwndiscs.staff.hint"), width / 2, height / 2 - 30, 0xFFAAB4C2);
-        super.render(g, mouseX, mouseY, partialTick);
     }
 
     @Override

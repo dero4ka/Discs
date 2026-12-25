@@ -88,7 +88,7 @@
   "message.throwndiscs.staff.no_command": "No command set: Shift + Use",
   "message.throwndiscs.staff.no_target": "No target in front of you",
   "screen.throwndiscs.staff.title": "King's Staff: command",
-  "screen.throwndiscs.staff.hint": "Separate several commands with ;  They run with your own permissions",
+  "screen.throwndiscs.staff.hint": "Separate several commands with ;  No operator rights needed",
   "screen.throwndiscs.staff.save": "Save",
   "screen.throwndiscs.staff.eject": "Remove block",
   "staff.throwndiscs.ability.command": "LMB: white beam, RMB: run command",
@@ -161,5 +161,17 @@
   "screen.throwndiscs.locator.status_idle": "IDLE",
   "screen.throwndiscs.locator.database": "Scanned Database",
   "screen.throwndiscs.locator.help": "WHEEL / +- : range   LMB : lock target   TAB : next   SPACE : standby   N : orientation   ESC : close",
-  "screen.throwndiscs.locator.online": "IN SECTOR: %s   OTHER DIMENSIONS: %s"
+  "screen.throwndiscs.locator.online": "IN SECTOR: %s   OTHER DIMENSIONS: %s",
+  "item.throwndiscs.phantom_blades": "Phantom Blades",
+  "tooltip.throwndiscs.phantom_blades.veil": "Shift+RMB: toggle invisibility (+Speed II, mobs ignore you)",
+  "tooltip.throwndiscs.phantom_blades.dash": "RMB: Phantom Dash, 9 blocks through enemies (16 damage, 3s)",
+  "tooltip.throwndiscs.phantom_blades.cross": "Every 3rd swing: Double Cross (+14 damage to everyone ahead)",
+  "tooltip.throwndiscs.phantom_blades.shadow": "Shadow Strike: from invisibility x2.5 damage and blindness (5s)",
+  "tooltip.throwndiscs.phantom_blades.passive": "No fall damage while holding the blades",
+  "message.throwndiscs.phantom_blades.hidden": "Invisibility on",
+  "message.throwndiscs.phantom_blades.visible": "Invisibility off",
+  "message.throwndiscs.phantom_blades.dash_wait": "Dash ready in %ss",
+  "tooltip.throwndiscs.phantom_blades.clones": "Shift+LMB: two clones for 20s, players first (30s cooldown)",
+  "message.throwndiscs.phantom_blades.clone_wait": "Clones ready in %ss",
+  "entity.throwndiscs.phantom_clone": "Phantom Clone"
 }

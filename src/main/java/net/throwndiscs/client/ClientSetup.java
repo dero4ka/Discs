@@ -1,5 +1,9 @@
 package net.throwndiscs.client;
 
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,6 +24,7 @@ public class ClientSetup {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.DISC.get(), DiscRenderer::new);
+        event.registerEntityRenderer(ModEntities.PHANTOM_CLONE.get(), PhantomCloneRenderer::new);
         for (DroneType type : DroneType.values()) {
             DroneModels.Spec spec = DroneModels.of(type);
             event.registerEntityRenderer(ModEntities.of(type).get(), context -> new DroneRenderer(context, spec));
@@ -63,5 +68,18 @@ public class ClientSetup {
     @SubscribeEvent
     public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
         event.register(KingStaffRenderer.SHAFT_MODEL);
+        event.register(PhantomBladesClient.LEFT_MODEL);
+        event.register(PhantomBladesClient.RIGHT_MODEL);
+    }
+
+    /** Второй клинок в свободной руке у всех игроков (вид от третьего лица). */
+    @SubscribeEvent
+    public static void addPlayerLayers(EntityRenderersEvent.AddLayers event) {
+        for (PlayerSkin.Model skin : event.getSkins()) {
+            EntityRenderer<? extends Player> renderer = event.getSkin(skin);
+            if (renderer instanceof PlayerRenderer playerRenderer) {
+                playerRenderer.addLayer(new PhantomOffhandLayer(playerRenderer));
+            }
+        }
     }
 }

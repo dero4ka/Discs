@@ -2,6 +2,7 @@ package net.throwndiscs.staff;
 
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -88,6 +89,9 @@ public final class StaffAbilities {
 
     // ------------------------------------------------------------------ команда
 
+    /** Уровень прав команд посоха: 2 - как у командного блока (без /op, /ban, /kick, /stop). */
+    public static final int COMMAND_PERMISSION_LEVEL = 2;
+
     private static int command(ServerPlayer p, ItemStack staff, Power power) {
         String cmd = KingStaffItem.getCommand(staff);
         if (cmd.isBlank()) {
@@ -96,11 +100,15 @@ public final class StaffAbilities {
         }
         MinecraftServer server = p.getServer();
         if (server == null) return 0;
-        // команды выполняются от имени игрока с ЕГО правами: обычный игрок не сможет выполнить команды операторов
+        // команды выполняются от имени игрока, но с правами не ниже командного блока: оператор не нужен
+        CommandSourceStack source = p.createCommandSourceStack();
+        if (!source.hasPermission(COMMAND_PERMISSION_LEVEL)) {
+            source = source.withPermission(COMMAND_PERMISSION_LEVEL);
+        }
         for (String part : cmd.split(";")) {
             String c = part.trim();
             if (!c.isEmpty()) {
-                server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), c);
+                server.getCommands().performPrefixedCommand(source, c);
             }
         }
         return power.cooldown();

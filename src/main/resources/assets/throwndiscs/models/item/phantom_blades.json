@@ -1,0 +1,1 @@
+{"loader":"neoforge:separate_transforms","gui_light":"front","base":{"parent":"throwndiscs:item/phantom_blade_mirror"},"perspectives":{"gui":{"parent":"throwndiscs:item/phantom_blades_icon"},"ground":{"parent":"throwndiscs:item/phantom_blades_icon"},"fixed":{"parent":"throwndiscs:item/phantom_blades_icon"}}}

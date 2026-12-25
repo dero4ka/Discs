@@ -15,6 +15,8 @@ import net.throwndiscs.item.DroneRemoteItem;
 import net.throwndiscs.item.KingStaffItem;
 import net.throwndiscs.locator.ClientLocatorState;
 import net.throwndiscs.locator.LocatorServer;
+import net.throwndiscs.phantom.ClientPhantomState;
+import net.throwndiscs.phantom.PhantomEvents;
 import net.throwndiscs.item.SunBlessingItem;
 import net.throwndiscs.staff.ClientBeamState;
 import net.throwndiscs.staff.StaffBeam;
@@ -63,6 +65,21 @@ public class ModNetwork {
                         DroneRemoteItem.handleMenu(player, payload.action(), payload.typeIndex());
                     }
                 }));
+        // Фантомные клинки: взмах (клиент -> сервер), невидимость и анимация (сервер -> клиент)
+        registrar.playToServer(PhantomSwingPayload.TYPE, PhantomSwingPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        PhantomEvents.handleSwing(player);
+                    }
+                }));
+        registrar.playToServer(PhantomClonePayload.TYPE, PhantomClonePayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        PhantomEvents.summonClones(player);
+                    }
+                }));
+        registrar.playToClient(PhantomStatePayload.TYPE, PhantomStatePayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> ClientPhantomState.accept(payload, context.player().level().getGameTime())));
         // Благословение Солнца: ЛКМ (клиент -> сервер) и эффекты (сервер -> клиент)
         registrar.playToServer(SunCastPayload.TYPE, SunCastPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> {

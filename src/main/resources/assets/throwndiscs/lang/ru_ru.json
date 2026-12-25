@@ -88,7 +88,7 @@
   "message.throwndiscs.staff.no_command": "Команда не задана: Shift+ПКМ",
   "message.throwndiscs.staff.no_target": "Нет цели перед вами",
   "screen.throwndiscs.staff.title": "Посох Короля: команда",
-  "screen.throwndiscs.staff.hint": "Несколько команд разделяйте символом ;  Выполняются с вашими правами",
+  "screen.throwndiscs.staff.hint": "Несколько команд разделяйте символом ;  Права оператора не нужны",
   "screen.throwndiscs.staff.save": "Сохранить",
   "screen.throwndiscs.staff.eject": "Вынуть блок",
   "staff.throwndiscs.ability.command": "ЛКМ: белый луч, ПКМ: выполнить команду",
@@ -161,5 +161,17 @@
   "screen.throwndiscs.locator.status_idle": "СТОИТ",
   "screen.throwndiscs.locator.database": "База сканирования",
   "screen.throwndiscs.locator.help": "КОЛЕСО / +- : дальность   ЛКМ : захват цели   TAB : следующая   ПРОБЕЛ : пауза   N : ориентация   ESC : выход",
-  "screen.throwndiscs.locator.online": "В СЕКТОРЕ: %s   ДРУГИЕ ИЗМЕРЕНИЯ: %s"
+  "screen.throwndiscs.locator.online": "В СЕКТОРЕ: %s   ДРУГИЕ ИЗМЕРЕНИЯ: %s",
+  "item.throwndiscs.phantom_blades": "Фантомные клинки",
+  "tooltip.throwndiscs.phantom_blades.veil": "Shift+ПКМ: невидимость вкл/выкл (+Скорость II, мобы не видят)",
+  "tooltip.throwndiscs.phantom_blades.dash": "ПКМ: Фантомный рывок на 9 блоков сквозь врагов (16 урона, 3 с)",
+  "tooltip.throwndiscs.phantom_blades.cross": "Каждый 3-й взмах: Двойной крест (+14 урона по всем впереди)",
+  "tooltip.throwndiscs.phantom_blades.shadow": "Удар из тени: из невидимости урон x2.5 и слепота (5 с)",
+  "tooltip.throwndiscs.phantom_blades.passive": "С клинками в руках нет урона от падения",
+  "message.throwndiscs.phantom_blades.hidden": "Невидимость включена",
+  "message.throwndiscs.phantom_blades.visible": "Невидимость выключена",
+  "message.throwndiscs.phantom_blades.dash_wait": "Рывок будет готов через %s с",
+  "tooltip.throwndiscs.phantom_blades.clones": "Shift+ЛКМ: два двойника на 20 с, сначала идут на игроков (откат 30 с)",
+  "message.throwndiscs.phantom_blades.clone_wait": "Двойники будут готовы через %s с",
+  "entity.throwndiscs.phantom_clone": "Фантомный двойник"
 }

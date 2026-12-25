@@ -12,6 +12,7 @@ import net.throwndiscs.item.DomeBladeItem;
 import net.throwndiscs.item.DomeRemoteItem;
 import net.throwndiscs.item.DroneRemoteItem;
 import net.throwndiscs.item.KingStaffItem;
+import net.throwndiscs.item.PhantomBladesItem;
 import net.throwndiscs.item.PlayerLocatorItem;
 import net.throwndiscs.item.SunBlessingItem;
 import net.throwndiscs.item.WardenMaceItem;
@@ -62,6 +63,10 @@ public class ModItems {
     // Локатор игроков: ПКМ открывает радар (client/LocatorScreen, locator/LocatorServer)
     public static final DeferredItem<PlayerLocatorItem> PLAYER_LOCATOR =
             ITEMS.register("player_locator", PlayerLocatorItem::new);
+
+    // Фантомные клинки: парное оружие с невидимостью (PhantomBladesItem, phantom/PhantomEvents)
+    public static final DeferredItem<PhantomBladesItem> PHANTOM_BLADES =
+            ITEMS.register("phantom_blades", PhantomBladesItem::new);
 
     // Призрачные диски: только визуал для копий от "Раздвоения". Предметами в игре не используются,
     // в творческой вкладке их нет, дисками (броском/возвратом) они не являются.

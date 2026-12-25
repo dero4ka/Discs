@@ -66,14 +66,14 @@ public class DroneMenuScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g, mouseX, mouseY, partialTick);
+        // super.render сам рисует размытый фон и кнопки; карточки - только после него, иначе они размоются
+        super.render(g, mouseX, mouseY, partialTick);
         g.drawCenteredString(font, title, width / 2, 14, 0xFFFFFFFF);
         g.drawCenteredString(font, Component.translatable("screen.throwndiscs.drone_menu.subtitle"), width / 2, 26, 0xFFAAB4C2);
         DroneType[] types = DroneType.values();
         for (int i = 0; i < types.length; i++) {
             drawCard(g, types[i], cardX(i), cardY, mouseX, mouseY);
         }
-        super.render(g, mouseX, mouseY, partialTick);
     }
 
     private void drawCard(GuiGraphics g, DroneType t, int x, int y, int mx, int my) {

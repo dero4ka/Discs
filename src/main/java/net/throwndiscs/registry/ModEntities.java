@@ -9,6 +9,7 @@ import net.throwndiscs.ThrownDiscs;
 import net.throwndiscs.entity.DiscEntity;
 import net.throwndiscs.entity.DroneEntity;
 import net.throwndiscs.entity.DroneType;
+import net.throwndiscs.entity.PhantomCloneEntity;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
@@ -21,6 +22,16 @@ public class ModEntities {
                     .updateInterval(1)
                     .fireImmune()
                     .build("disc"));
+
+    /** Фантомный двойник (Shift+ЛКМ с клинками), в мир не сохраняется. */
+    public static final DeferredHolder<EntityType<?>, EntityType<PhantomCloneEntity>> PHANTOM_CLONE =
+            ENTITIES.register("phantom_clone",
+                    () -> EntityType.Builder.<PhantomCloneEntity>of(PhantomCloneEntity::new, MobCategory.MISC)
+                            .sized(0.6f, 1.8f)
+                            .eyeHeight(1.62f)
+                            .clientTrackingRange(10)
+                            .noSave()
+                            .build("phantom_clone"));
 
     /** Дроны (по одному виду сущности на каждый DroneType): управляются с пульта (DroneRemoteItem), клиент - client/DroneFpv. */
     public static final DeferredHolder<EntityType<?>, EntityType<DroneEntity>> DRONE = drone(DroneType.HORNET);
