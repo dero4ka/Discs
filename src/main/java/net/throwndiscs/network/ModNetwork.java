@@ -19,6 +19,8 @@ import net.throwndiscs.phantom.ClientPhantomState;
 import net.throwndiscs.phantom.PhantomEvents;
 import net.throwndiscs.item.SunBlessingItem;
 import net.throwndiscs.staff.ClientBeamState;
+import net.throwndiscs.staff.ClientCataclysmState;
+import net.throwndiscs.staff.StaffCataclysm;
 import net.throwndiscs.staff.StaffBeam;
 import net.throwndiscs.sun.ClientSunState;
 import net.throwndiscs.sun.SunAbilities;
@@ -105,6 +107,22 @@ public class ModNetwork {
                 }));
         registrar.playToClient(LocatorDataPayload.TYPE, LocatorDataPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> ClientLocatorState.accept(payload)));
+        // "Раскол небес": в обе стороны один пакет
+        registrar.playBidirectional(CataclysmPayload.TYPE, CataclysmPayload.STREAM_CODEC,
+                new net.neoforged.neoforge.network.handling.DirectionalPayloadHandler<>(
+                        (payload, context) -> context.enqueueWork(() -> {
+                            if (payload.active()) {
+                                ClientCataclysmState.ACTIVE.put(payload.entityId(), new ClientCataclysmState.Cast(
+                                        context.player().level().getGameTime(), payload.yaw()));
+                            } else {
+                                ClientCataclysmState.ACTIVE.remove(payload.entityId());
+                            }
+                        }),
+                        (payload, context) -> context.enqueueWork(() -> {
+                            if (context.player() instanceof ServerPlayer player) {
+                                StaffCataclysm.start(player);
+                            }
+                        })));
         // Белый луч посоха: ЛКМ зажата (клиент -> сервер) и отрисовка (сервер -> клиент)
         registrar.playToServer(StaffBeamInputPayload.TYPE, StaffBeamInputPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> {

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "throwndiscs:creative_grass"
+    },
+    {
+      "item": "throwndiscs:creative_grass"
+    }
+  ],
+  "result": {
+    "id": "throwndiscs:fused_creative_grass",
+    "count": 1
+  }
+}

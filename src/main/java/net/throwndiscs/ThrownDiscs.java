@@ -11,6 +11,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.throwndiscs.item.DiscItem;
+import net.throwndiscs.registry.ModBlocks;
 import net.throwndiscs.registry.ModEffects;
 import net.throwndiscs.registry.ModEnchantments;
 import net.throwndiscs.registry.ModEntities;
@@ -24,6 +25,7 @@ public class ThrownDiscs {
     public static final int MAX_ENCHANT_LEVEL = 5;
 
     public ThrownDiscs(IEventBus modBus) {
+        ModBlocks.BLOCKS.register(modBus); // до предметов: заодно добавляет предметы-блоки
         ModItems.ITEMS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         ModEffects.EFFECTS.register(modBus);
@@ -31,6 +33,11 @@ public class ThrownDiscs {
     }
 
     private void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
+            event.accept(ModBlocks.CREATIVE_GRASS.get());
+            event.accept(ModBlocks.FUSED_CREATIVE_GRASS.get());
+        }
+
         boolean combat = event.getTabKey() == CreativeModeTabs.COMBAT;
         boolean tools = event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES;
         if (!combat && !tools) return;

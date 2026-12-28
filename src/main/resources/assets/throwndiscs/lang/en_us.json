@@ -173,5 +173,10 @@
   "message.throwndiscs.phantom_blades.dash_wait": "Dash ready in %ss",
   "tooltip.throwndiscs.phantom_blades.clones": "Shift+LMB: two clones for 20s, players first (30s cooldown)",
   "message.throwndiscs.phantom_blades.clone_wait": "Clones ready in %ss",
-  "entity.throwndiscs.phantom_clone": "Phantom Clone"
+  "entity.throwndiscs.phantom_clone": "Phantom Clone",
+  "block.throwndiscs.creative_grass": "Creative Grass",
+  "block.throwndiscs.fused_creative_grass": "Fused Creative Grass",
+  "tooltip.throwndiscs.staff.cataclysm": "Shift + middle click: Sky Rift",
+  "message.throwndiscs.staff.cataclysm_cooldown": "Sky Rift recharging: %s s",
+  "message.throwndiscs.staff.cataclysm_need_block": "Needs a staff with a command block"
 }

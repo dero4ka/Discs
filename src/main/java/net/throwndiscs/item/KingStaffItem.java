@@ -191,6 +191,9 @@ public class KingStaffItem extends Item {
                     ? Component.translatable("tooltip.throwndiscs.staff.no_command").withStyle(ChatFormatting.GRAY)
                     : Component.translatable("tooltip.throwndiscs.staff.command", cmd).withStyle(ChatFormatting.GRAY));
         }
+        if (isCommandBlock(block)) {
+            tooltip.add(Component.translatable("tooltip.throwndiscs.staff.cataclysm").withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         for (Eff e : power.passive()) {
             tooltip.add(Component.literal("• ").append(e.effect().value().getDisplayName())
                     .append(" " + (e.amplifier() + 1)).withStyle(ChatFormatting.GREEN));

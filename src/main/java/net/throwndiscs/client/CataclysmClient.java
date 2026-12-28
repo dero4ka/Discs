@@ -1,0 +1,261 @@
+package net.throwndiscs.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.Map;
+import java.util.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.throwndiscs.ThrownDiscs;
+import net.throwndiscs.item.KingStaffItem;
+import net.throwndiscs.network.CataclysmPayload;
+import net.throwndiscs.staff.ClientCataclysmState;
+import net.throwndiscs.staff.StaffCataclysm;
+import org.joml.Matrix4f;
+
+/** Клавиши и анимация "Раскола небес": чёрные жгуты, белые молнии, шар, столб света, разлом в небе. */
+@EventBusSubscriber(modid = ThrownDiscs.MODID, value = Dist.CLIENT)
+public class CataclysmClient {
+    /** До обработки клавиш игрой: забираем нажатие средней кнопки, чтобы не сработал "выбор блока". */
+    @SubscribeEvent
+    public static void beforeTick(ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) {
+            ClientCataclysmState.ACTIVE.clear();
+            return;
+        }
+        ClientCataclysmState.ACTIVE.values()
+                .removeIf(c -> mc.level.getGameTime() - c.start() > StaffCataclysm.END);
+        if (mc.screen != null || !mc.options.keyShift.isDown()
+                || !(mc.player.getMainHandItem().getItem() instanceof KingStaffItem)) return;
+        boolean pressed = false;
+        while (mc.options.keyPickItem.consumeClick()) pressed = true;
+        if (!pressed) return;
+        if (KingStaffItem.isCommandBlock(KingStaffItem.getBlock(mc.player.getMainHandItem()))) {
+            PacketDistributor.sendToServer(new CataclysmPayload(mc.player.getId(), 0, true));
+        } else {
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component
+                    .translatable("message.throwndiscs.staff.cataclysm_need_block"), true);
+        }
+    }
+
+    private static float age(ClientCataclysmState.Cast c, float pt) {
+        return Minecraft.getInstance().level.getGameTime() - c.start() + pt;
+    }
+
+    /** Белая вспышка на взрыве и в финале (только у самого короля). */
+    @SubscribeEvent
+    public static void flash(RenderGuiEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        ClientCataclysmState.Cast c = ClientCataclysmState.ACTIVE.get(mc.player.getId());
+        if (c == null) return;
+        float t = age(c, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        float a = Math.max(pulse(t, StaffCataclysm.BURST), pulse(t, StaffCataclysm.FINALE));
+        if (a > 0.02F) {
+            event.getGuiGraphics().fill(0, 0, event.getGuiGraphics().guiWidth(), event.getGuiGraphics().guiHeight(),
+                    ((int) (a * 190) << 24) | 0xFFFFFF);
+        }
+    }
+
+    private static float pulse(float t, int at) {
+        return t < at ? 0 : Math.max(0, 1 - (t - at) / 12F);
+    }
+
+    /** Тряска камеры для всех, кто рядом. */
+    @SubscribeEvent
+    public static void shake(ViewportEvent.ComputeCameraAngles event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        float pt = (float) event.getPartialTick();
+        float power = 0;
+        for (Map.Entry<Integer, ClientCataclysmState.Cast> e : ClientCataclysmState.ACTIVE.entrySet()) {
+            var caster = mc.level.getEntity(e.getKey());
+            if (caster == null || caster.distanceTo(mc.player) > 48) continue;
+            float t = age(e.getValue(), pt);
+            float p = t < StaffCataclysm.BURST ? 0.3F * t / StaffCataclysm.BURST
+                    : t < StaffCataclysm.PILLAR ? 1.5F : t < StaffCataclysm.FINALE ? 0.6F
+                    : 1.5F * Math.max(0, 1 - (t - StaffCataclysm.FINALE) / 25F);
+            power = Math.max(power, p);
+        }
+        if (power <= 0) return;
+        float time = mc.level.getGameTime() + pt;
+        event.setRoll(event.getRoll() + Mth.sin(time * 2.3F) * power);
+        event.setPitch(event.getPitch() + Mth.sin(time * 3.1F) * power * 0.6F);
+    }
+
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || ClientCataclysmState.ACTIVE.isEmpty()) return;
+        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack ps = event.getPoseStack();
+        ps.pushPose();
+        ps.translate(-cam.x, -cam.y, -cam.z);
+        Matrix4f m = ps.last().pose();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        // сначала чёрное (обычная прозрачность), потом белое свечение (сложение)
+        for (int dark = 1; dark >= 0; dark--) {
+            RenderType type = dark == 1 ? RenderType.debugQuads() : RenderType.lightning();
+            VertexConsumer vc = buffers.getBuffer(type);
+            for (Map.Entry<Integer, ClientCataclysmState.Cast> e : ClientCataclysmState.ACTIVE.entrySet()) {
+                if (!(mc.level.getEntity(e.getKey()) instanceof Player p)) continue;
+                Painter paint = new Painter(vc, m, cam);
+                float t = age(e.getValue(), pt);
+                if (dark == 1) paint.black(p.getPosition(pt), e.getValue().yaw(), t);
+                else paint.white(p.getPosition(pt), e.getValue().yaw(), t);
+            }
+            buffers.endBatch(type);
+        }
+        ps.popPose();
+    }
+
+    private record Painter(VertexConsumer vc, Matrix4f m, Vec3 cam) {
+        /** Жгуты из земли и чёрное ядро столба с осколками. */
+        void black(Vec3 feet, float yaw, float t) {
+            Vec3 orb = feet.add(0, 2.8, 0);
+            Random r = new Random(1000 + (long) (t / 3));
+            if (t < StaffCataclysm.PILLAR) {
+                float grow = Math.min(1, t / StaffCataclysm.BURST);
+                for (int i = 0; i < 9; i++) {
+                    double a = i * Math.PI * 2 / 9 + r.nextDouble() * 0.4;
+                    Vec3 from = feet.add(Math.cos(a) * 7 * grow, 0.05, Math.sin(a) * 7 * grow);
+                    bolt(from, orb.add(0, 3 * grow, 0), 1.6, 0.09F, r, 0, 235);
+                }
+            } else if (t < StaffCataclysm.END - 10) {
+                Vec3 dir = StaffCataclysm.beamDir(yaw, t);
+                bolt(orb, orb.add(dir.scale(StaffCataclysm.BEAM_LENGTH)), 0.5, 0.22F, r, 0, 230);
+                for (int i = 0; i < 24; i++) { // осколки, летящие вверх вдоль луча
+                    double s = (i * 2.1 + t * 0.9) % StaffCataclysm.BEAM_LENGTH;
+                    Vec3 at = orb.add(dir.scale(s)).add(r.nextDouble() * 3 - 1.5, r.nextDouble(), r.nextDouble() * 3 - 1.5);
+                    prism(at, at.add(0, 0.35, 0), 0.14F, 0, 210);
+                }
+            }
+        }
+
+        void white(Vec3 feet, float yaw, float t) {
+            Vec3 orb = feet.add(0, 2.8, 0);
+            Random r = new Random((long) (t / 2));
+            float fade = Mth.clamp((StaffCataclysm.END - t) / 15F, 0, 1);
+
+            // молнии по земле
+            if (t < StaffCataclysm.PILLAR + 8) {
+                float reach = t < StaffCataclysm.BURST ? 2 + 4 * t / StaffCataclysm.BURST : 14;
+                for (int i = 0; i < 11; i++) {
+                    double a = i * Math.PI * 2 / 11 + r.nextDouble() * 0.5;
+                    Vec3 end = feet.add(Math.cos(a) * reach, 0.1, Math.sin(a) * reach);
+                    bolt(feet.add(0, 1.2, 0), end, 0.9, 0.05F, r, 255, 230);
+                }
+            }
+
+            // шар на конце посоха и горизонтальный блик
+            float size = (t < StaffCataclysm.BURST ? 0.1F + 0.5F * t / StaffCataclysm.BURST : 0.9F) * fade;
+            if (size > 0.01F) {
+                ball(orb, size * 0.5F, 255);
+                ball(orb, size, 110);
+                ball(orb, size * 1.8F, 40);
+                Vec3 side = cam.subtract(orb).cross(new Vec3(0, 1, 0)).normalize().scale(size * 9);
+                prism(orb.subtract(side), orb.add(side), size * 0.07F, 255, 150);
+            }
+
+            // столб света
+            if (t >= StaffCataclysm.BURST) {
+                Vec3 end = orb.add(StaffCataclysm.beamDir(yaw, t)
+                        .scale(StaffCataclysm.BEAM_LENGTH * Math.min(1, (t - StaffCataclysm.BURST) / 10F)));
+                float w = fade * (1 + 0.15F * Mth.sin(t * 1.7F));
+                if (w > 0.01F) {
+                    prism(orb, end, 0.25F * w, 255, 200);
+                    prism(orb, end, 0.7F * w, 255, 80);
+                    prism(orb, end, 1.6F * w, 255, 30);
+                }
+            }
+
+            // сияющий разлом в небе
+            if (t >= StaffCataclysm.PILLAR) {
+                double radius = 2 + (StaffCataclysm.RADIUS - 2)
+                        * Math.min(1, (t - StaffCataclysm.PILLAR) / (StaffCataclysm.SWEEP - StaffCataclysm.PILLAR));
+                ring(feet.add(0, 16, 0), radius * 0.6, radius, t, (int) (120 * fade));
+                ring(feet.add(0, 16.4, 0), radius * 0.85, radius * 1.15, -t, (int) (70 * fade));
+            }
+
+            // ударные волны: взрыв и финал
+            wave(feet.add(0, 0.3, 0), t - StaffCataclysm.BURST, t);
+            wave(orb, t - StaffCataclysm.FINALE, t);
+            wave(feet.add(0, 16, 0), t - StaffCataclysm.FINALE - 4, t);
+        }
+
+        void wave(Vec3 at, float dt, float t) {
+            if (dt < 0 || dt > 20) return;
+            double r = 1 + dt * 1.2;
+            ring(at, r - 1.2, r, t * 0.2F, (int) (200 * (1 - dt / 20)));
+        }
+
+        /** Плоское рваное кольцо. */
+        void ring(Vec3 c, double inner, double outer, float time, int alpha) {
+            int n = 64;
+            for (int i = 0; i < n; i++) {
+                double a = i * Math.PI * 2 / n, b = (i + 1) * Math.PI * 2 / n;
+                quad(point(c, inner, a, time), point(c, outer, a, time),
+                        point(c, outer, b, time), point(c, inner, b, time), 255, alpha);
+            }
+        }
+
+        static Vec3 point(Vec3 c, double r, double a, float time) {
+            double k = 1 + 0.12 * Math.sin(a * 7 + time * 0.3) + 0.08 * Math.sin(a * 13 - time * 0.5);
+            return c.add(Math.cos(a) * r * k, 0, Math.sin(a) * r * k);
+        }
+
+        void bolt(Vec3 a, Vec3 b, double jitter, float width, Random r, int shade, int alpha) {
+            Vec3 prev = a;
+            for (int i = 1; i <= 8; i++) {
+                Vec3 next = a.lerp(b, i / 8.0);
+                if (i < 8) next = next.add((r.nextDouble() - 0.5) * jitter, (r.nextDouble() - 0.5) * jitter * 0.6,
+                        (r.nextDouble() - 0.5) * jitter);
+                prism(prev, next, width, shade, alpha);
+                prev = next;
+            }
+        }
+
+        /** Октаэдр вместо сферы. */
+        void ball(Vec3 c, float r, int alpha) {
+            Vec3[] side = {c.add(r, 0, 0), c.add(0, 0, r), c.add(-r, 0, 0), c.add(0, 0, -r)};
+            for (int i = 0; i < 4; i++) {
+                Vec3 p = side[i], q = side[(i + 1) % 4];
+                quad(c.add(0, r, 0), p, q, c.add(0, r, 0), 255, alpha);
+                quad(c.add(0, -r, 0), q, p, c.add(0, -r, 0), 255, alpha);
+            }
+        }
+
+        void prism(Vec3 a, Vec3 b, float r, int shade, int alpha) {
+            Vec3 dir = b.subtract(a).normalize();
+            Vec3 u = dir.cross(Math.abs(dir.y) > 0.99 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize().scale(r);
+            Vec3 v = dir.cross(u).normalize().scale(r);
+            Vec3[] o = {u, v, u.scale(-1), v.scale(-1)};
+            for (int i = 0; i < 4; i++) {
+                Vec3 p = o[i], q = o[(i + 1) % 4];
+                quad(a.add(p), a.add(q), b.add(q), b.add(p), shade, alpha);
+            }
+        }
+
+        /** Грань с двух сторон. */
+        void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int shade, int alpha) {
+            for (Vec3 p : new Vec3[] {a, b, c, d, d, c, b, a}) {
+                vc.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(shade, shade, shade, alpha);
+            }
+        }
+    }
+}
