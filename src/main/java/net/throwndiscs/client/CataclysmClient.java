@@ -130,15 +130,21 @@ public class CataclysmClient {
             for (Map.Entry<Integer, ClientCataclysmState.Cast> e : ClientCataclysmState.ACTIVE.entrySet()) {
                 if (!(mc.level.getEntity(e.getKey()) instanceof Player p)) continue;
                 float t = age(e.getValue(), pt);
-                if (solid == 1) paint.black(p.getPosition(pt), e.getValue().yaw(), t);
-                else paint.white(p.getPosition(pt), e.getValue().yaw(), t);
+                Vec3 feet = p.getPosition(pt);
+                if (solid == 1) {
+                    paint.black(feet, e.getValue().yaw(), t);
+                    CataclysmDetails.black(paint, feet, t);
+                } else {
+                    paint.white(feet, e.getValue().yaw(), t);
+                    CataclysmDetails.white(paint, feet, e.getValue().yaw(), t);
+                }
             }
             buffers.endBatch(type);
         }
         ps.popPose();
     }
 
-    private record Painter(VertexConsumer vc, Matrix4f m, Vec3 cam) {
+    record Painter(VertexConsumer vc, Matrix4f m, Vec3 cam) {
         /** Жгуты из земли и чёрное ядро столба с осколками. */
         void black(Vec3 feet, float yaw, float t) {
             Vec3 orb = feet.add(0, 2.9, 0);

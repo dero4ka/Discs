@@ -26,6 +26,6 @@ public abstract class ItemInHandLayerMixin {
                                         CallbackInfo ci) {
         if (arm != entity.getMainArm() || !(stack.getItem() instanceof KingStaffItem)) return;
         float t = CataclysmPose.age(entity, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
-        if (t >= 0) pose.mulPose(Axis.XP.rotationDegrees(-90 * CataclysmPose.weight(t)));
+        if (t >= 0) pose.mulPose(Axis.XP.rotationDegrees(CataclysmPose.staffTurn(t)));
     }
 }
