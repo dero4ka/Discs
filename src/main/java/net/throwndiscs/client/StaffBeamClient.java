@@ -31,6 +31,9 @@ public class StaffBeamClient {
         if (event.isAttack() && p != null && StaffBeam.canFire(p)) {
             event.setCanceled(true);
             event.setSwingHand(false);
+            if (Minecraft.getInstance().options.keyShift.isDown()) {
+                PacketDistributor.sendToServer(new net.throwndiscs.network.StaffAbilityPayload(1));
+            }
         }
     }
 
@@ -41,7 +44,8 @@ public class StaffBeamClient {
             ClientBeamState.ACTIVE.clear();
             return;
         }
-        if (mc.player != null && mc.screen == null && mc.options.keyAttack.isDown() && StaffBeam.canFire(mc.player)) {
+        if (mc.player != null && mc.screen == null && mc.options.keyAttack.isDown()
+                && !mc.options.keyShift.isDown() && StaffBeam.canFire(mc.player)) {
             PacketDistributor.sendToServer(new StaffBeamInputPayload());
         }
         ClientBeamState.ACTIVE.values().removeIf(until -> until < mc.level.getGameTime());

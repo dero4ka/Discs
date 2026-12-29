@@ -192,7 +192,13 @@ public class KingStaffItem extends Item {
                     : Component.translatable("tooltip.throwndiscs.staff.command", cmd).withStyle(ChatFormatting.GRAY));
         }
         if (isCommandBlock(block)) {
-            tooltip.add(Component.translatable("tooltip.throwndiscs.staff.cataclysm").withStyle(ChatFormatting.LIGHT_PURPLE));
+            tooltip.add(Component.translatable("tooltip.throwndiscs.staff.storm").withStyle(ChatFormatting.LIGHT_PURPLE));
+            tooltip.add(Component.translatable("tooltip.throwndiscs.staff.shield").withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        int rift = net.throwndiscs.staff.StaffCataclysm.radius(block);
+        if (rift > 0) {
+            tooltip.add(Component.translatable("tooltip.throwndiscs.staff.cataclysm", rift * 2)
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         for (Eff e : power.passive()) {
             tooltip.add(Component.literal("• ").append(e.effect().value().getDisplayName())

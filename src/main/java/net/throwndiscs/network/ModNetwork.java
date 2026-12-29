@@ -111,18 +111,19 @@ public class ModNetwork {
         registrar.playBidirectional(CataclysmPayload.TYPE, CataclysmPayload.STREAM_CODEC,
                 new net.neoforged.neoforge.network.handling.DirectionalPayloadHandler<>(
                         (payload, context) -> context.enqueueWork(() -> {
-                            if (payload.active()) {
-                                ClientCataclysmState.ACTIVE.put(payload.entityId(), new ClientCataclysmState.Cast(
-                                        context.player().level().getGameTime(), payload.yaw()));
-                            } else {
-                                ClientCataclysmState.ACTIVE.remove(payload.entityId());
-                            }
+                            ClientCataclysmState.accept(payload, context.player().level());
                         }),
                         (payload, context) -> context.enqueueWork(() -> {
                             if (context.player() instanceof ServerPlayer player) {
                                 StaffCataclysm.start(player);
                             }
                         })));
+        registrar.playToServer(StaffAbilityPayload.TYPE, StaffAbilityPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        net.throwndiscs.staff.StaffExtras.use(player, payload.ability());
+                    }
+                }));
         // Белый луч посоха: ЛКМ зажата (клиент -> сервер) и отрисовка (сервер -> клиент)
         registrar.playToServer(StaffBeamInputPayload.TYPE, StaffBeamInputPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> {

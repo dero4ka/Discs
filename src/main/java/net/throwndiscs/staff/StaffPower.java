@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.throwndiscs.registry.ModBlocks;
 
 /**
  * Что умеет Посох Короля с тем или иным блоком внутри. Любой блок (в том числе из других модов) работает:
@@ -68,6 +69,9 @@ public final class StaffPower {
         String id = "minecraft".equals(key.getNamespace()) ? key.getPath() : "";
         BlockState state = block.defaultBlockState();
 
+        if (block == ModBlocks.CREATIVE_GRASS.get() || block == ModBlocks.FUSED_CREATIVE_GRASS.get()) {
+            return new Power(Ability.COMMAND, 5, true, List.of());
+        }
         if (state.is(BlockTags.ICE)) return p(Ability.FROST, 60);
         if (state.is(BlockTags.ANVIL)) return p(Ability.SMASH, 40);
         if (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS)) return p(Ability.GROW, 30);

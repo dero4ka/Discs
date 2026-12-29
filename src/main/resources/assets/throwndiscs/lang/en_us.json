@@ -176,7 +176,8 @@
   "entity.throwndiscs.phantom_clone": "Phantom Clone",
   "block.throwndiscs.creative_grass": "Creative Grass",
   "block.throwndiscs.fused_creative_grass": "Fused Creative Grass",
-  "tooltip.throwndiscs.staff.cataclysm": "Shift + middle click: Sky Rift",
-  "message.throwndiscs.staff.cataclysm_cooldown": "Sky Rift recharging: %s s",
-  "message.throwndiscs.staff.cataclysm_need_block": "Needs a staff with a command block"
+  "tooltip.throwndiscs.staff.cataclysm": "Shift + middle click: Sky Rift (width %s)",
+  "message.throwndiscs.staff.cataclysm_need_block": "Sky Rift needs Creative Grass in the staff",
+  "tooltip.throwndiscs.staff.storm": "Middle click: Royal Storm",
+  "tooltip.throwndiscs.staff.shield": "Shift + left click: White Shield"
 }

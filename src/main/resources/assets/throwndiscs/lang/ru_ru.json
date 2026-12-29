@@ -176,7 +176,8 @@
   "entity.throwndiscs.phantom_clone": "Фантомный двойник",
   "block.throwndiscs.creative_grass": "Творческая трава",
   "block.throwndiscs.fused_creative_grass": "Объединённая творческая трава",
-  "tooltip.throwndiscs.staff.cataclysm": "Shift + средняя кнопка мыши: Раскол небес",
-  "message.throwndiscs.staff.cataclysm_cooldown": "Раскол небес перезаряжается: %s с",
-  "message.throwndiscs.staff.cataclysm_need_block": "Нужен посох с командным блоком"
+  "tooltip.throwndiscs.staff.cataclysm": "Shift + средняя кнопка: Раскол небес (ширина %s)",
+  "message.throwndiscs.staff.cataclysm_need_block": "Раскол небес доступен только с творческой травой",
+  "tooltip.throwndiscs.staff.storm": "Средняя кнопка: Королевская гроза",
+  "tooltip.throwndiscs.staff.shield": "Shift + ЛКМ: Белый щит"
 }
