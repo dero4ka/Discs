@@ -118,6 +118,13 @@ public class CataclysmClient {
         ps.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f m = ps.last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        // сначала само небо (шейдер), поверх него всё остальное
+        for (ClientCataclysmState.Sky k : ClientCataclysmState.SKIES) {
+            float t = mc.level.getGameTime() - k.start() + pt;
+            if (t >= StaffCataclysm.PILLAR) {
+                SkyRift.draw(m, cam, skyCenter(k), (float) skyRadius(k, t), t / 20F, skyFade(t));
+            }
+        }
         // сначала обычная прозрачность (тёмный фон, облака, чёрное), потом белое свечение (сложение)
         for (int solid = 1; solid >= 0; solid--) {
             RenderType type = solid == 1 ? RenderType.debugQuads() : RenderType.lightning();
@@ -125,7 +132,9 @@ public class CataclysmClient {
             Painter paint = new Painter(vc, m, cam);
             for (ClientCataclysmState.Sky k : ClientCataclysmState.SKIES) {
                 float t = mc.level.getGameTime() - k.start() + pt;
-                if (t >= StaffCataclysm.PILLAR) paint.sky(k, t, solid == 1);
+                if (solid == 1 && t >= StaffCataclysm.PILLAR) {
+                    SkyRift.shards(paint, skyCenter(k), k.start(), k.radius(), skyRadius(k, t), t, skyFade(t));
+                }
             }
             for (Map.Entry<Integer, ClientCataclysmState.Cast> e : ClientCataclysmState.ACTIVE.entrySet()) {
                 if (!(mc.level.getEntity(e.getKey()) instanceof Player p)) continue;
@@ -142,6 +151,21 @@ public class CataclysmClient {
             buffers.endBatch(type);
         }
         ps.popPose();
+    }
+
+    private static Vec3 skyCenter(ClientCataclysmState.Sky k) {
+        return Vec3.atBottomCenterOf(k.anchor()).add(0, 34, 0);
+    }
+
+    private static double skyRadius(ClientCataclysmState.Sky k, float t) {
+        float open = Mth.clamp((t - StaffCataclysm.PILLAR) / (StaffCataclysm.FINALE - StaffCataclysm.PILLAR), 0, 1);
+        return 8 + (k.radius() - 8) * open;
+    }
+
+    /** Плавное появление и угасание через 20 секунд после анимации. */
+    private static float skyFade(float t) {
+        return Math.min(Mth.clamp((t - StaffCataclysm.PILLAR) / 30F, 0, 1),
+                Mth.clamp((StaffCataclysm.END + ClientCataclysmState.SKY_AFTER - t) / 60F, 0, 1));
     }
 
     record Painter(VertexConsumer vc, Matrix4f m, Vec3 cam) {
@@ -209,77 +233,11 @@ public class CataclysmClient {
             wave(orb, t - StaffCataclysm.FINALE, t);
         }
 
-        /** Небо: тёмный багровый фон, слои облаков, разломы, молнии, искры и летящие обломки. */
-        void sky(ClientCataclysmState.Sky k, float t, boolean solid) {
-            float open = Mth.clamp((t - StaffCataclysm.PILLAR) / (StaffCataclysm.FINALE - StaffCataclysm.PILLAR), 0, 1);
-            float fade = Mth.clamp((StaffCataclysm.END + ClientCataclysmState.SKY_AFTER - t) / 60F, 0, 1);
-            double radius = 8 + (k.radius() - 8) * open;
-            Vec3 c = Vec3.atBottomCenterOf(k.anchor()).add(0, 34, 0);
-            Random r = new Random(k.start());
-            if (solid) { // порядок сверху вниз: так правильно видно с земли
-                disc(c.add(0, 14, 0), radius * 1.35, 70, 14, 10, (int) (215 * fade));
-                disc(c.add(0, 11, 0), radius * 0.95, 190, 70, 30, (int) (150 * fade));
+        /** Грань цветом. */
+        void face(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int red, int green, int blue, int alpha) {
+            for (Vec3 p : new Vec3[] {a, b, c, d}) {
+                vc.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(red, green, blue, alpha);
             }
-            // облачная полоса из множества мягких клубов
-            int puffs = 90 + k.radius() * 2;
-            for (int i = 0; i < puffs; i++) {
-                double a = r.nextDouble() * Math.PI * 2;
-                double d = Math.sqrt(r.nextDouble()) * k.radius();
-                double size = 4 + r.nextDouble() * k.radius() * 0.13;
-                double lift = 7 - 7.0 * i / puffs + Math.sin(t * 0.04 + i) * 0.7;
-                if (d > radius) continue;
-                Vec3 at = c.add(Math.cos(a) * d + Math.sin(t * 0.015 + i) * 1.5, lift, Math.sin(a) * d);
-                if (solid) disc(at, size, 255, 236, 220, (int) (170 * fade));
-                else if (i % 3 == 0) disc(at.add(0, -0.3, 0), size * 1.5, 255, 190, 140, (int) (55 * fade));
-            }
-            // чёрные трещины и белые молнии от центра к краям
-            Random jag = new Random(k.start() + (long) (t / (solid ? 20 : 3)));
-            int rays = solid ? 9 : 14;
-            for (int i = 0; i < rays; i++) {
-                double a = i * Math.PI * 2 / rays + jag.nextDouble() * 0.5;
-                Vec3 end = c.add(Math.cos(a) * radius * 1.2, -2 + jag.nextDouble() * 4, Math.sin(a) * radius * 1.2);
-                bolt(c, end, radius * 0.18, solid ? 0.35F : 0.18F, jag, solid ? 0 : 255, (int) ((solid ? 220 : 230) * fade));
-            }
-            // обломки и искры
-            int bits = solid ? 120 : 350;
-            Random dust = new Random(k.start() + 7);
-            for (int i = 0; i < bits; i++) {
-                double a = dust.nextDouble() * Math.PI * 2;
-                double d = Math.sqrt(dust.nextDouble()) * radius * 1.15;
-                double h = (dust.nextDouble() * 30 + t * (solid ? 0.08 : -0.12)) % 30;
-                if (h < 0) h += 30;
-                Vec3 at = c.add(Math.cos(a) * d, h - 22, Math.sin(a) * d);
-                if (solid) prism(at, at.add(0, 0.7, 0), 0.35F, 45, (int) (230 * fade));
-                else prism(at, at.add(0, 0.3, 0), 0.07F, 255, (int) (220 * fade));
-            }
-            if (!solid) {
-                disc(c.add(0, -1, 0), radius * 0.45, 255, 245, 235, (int) (190 * fade));
-                ring(c, radius * 0.93, radius, t, (int) (140 * fade));
-                ring(c.add(0, 2, 0), radius * 1.05, radius * 1.18, -t, (int) (80 * fade));
-                wave(c, t - StaffCataclysm.FINALE, t);
-            }
-        }
-
-        /** Мягкий диск: плотный в центре, прозрачный по краю. */
-        void disc(Vec3 c, double radius, int red, int green, int blue, int alpha) {
-            int n = 14;
-            for (int i = 0; i < n; i++) {
-                double a = i * Math.PI * 2 / n, b = (i + 1) * Math.PI * 2 / n;
-                Vec3 p = c.add(Math.cos(a) * radius, 0, Math.sin(a) * radius);
-                Vec3 q = c.add(Math.cos(b) * radius, 0, Math.sin(b) * radius);
-                vertex(c, red, green, blue, alpha);
-                vertex(p, red, green, blue, 0);
-                vertex(q, red, green, blue, 0);
-                vertex(c, red, green, blue, alpha);
-                vertex(c, red, green, blue, alpha); // обратная сторона
-                vertex(q, red, green, blue, 0);
-                vertex(p, red, green, blue, 0);
-                vertex(c, red, green, blue, alpha);
-            }
-        }
-
-        void vertex(Vec3 p, int red, int green, int blue, int alpha) {
-            vc.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(red, green, blue, alpha);
         }
 
         void wave(Vec3 at, float dt, float t) {
