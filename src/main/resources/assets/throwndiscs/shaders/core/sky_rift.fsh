@@ -45,8 +45,12 @@ float density(vec3 q, int octaves) { // q - точка, уже смещённа�
     float bottom = BOTTOM + low * 8.0;
     float profile = smoothstep(bottom, bottom + 1.6, q.y) * (1.0 - smoothstep(top - 3.5, top, q.y));
     if (profile <= 0.0) return 0.0;
-    float cover = smoothstep(1.28, 0.8, r) * smoothstep(0.08, 0.34, r + (data.r - 0.5) * 0.45);
-    vec3 w = q * vec3(0.16, 0.22, 0.16) + vec3(t * 0.05, -t * 0.02, t * 0.03);
+    float px = max(1.5, Params.y * 0.028);
+    vec2 cell = (floor(q.xz / px) + 0.5) * px;
+    float ragged = length(cell) / Params.y + (noise(vec3(cell * 0.21, t * 0.4)) - 0.5) * 0.6;
+    float cover = smoothstep(1.2, 0.85, ragged);
+    vec3 blocky = (floor(q / px) + 0.5) * px;
+    vec3 w = mix(q, blocky, step(0.72, ragged)) * vec3(0.16, 0.22, 0.16) + vec3(t * 0.05, -t * 0.02, t * 0.03);
     float sum = 0.0, amp = 0.55, total = 0.0;
     for (int i = 0; i < octaves; i++) {
         sum += amp * noise(w);
@@ -55,7 +59,7 @@ float density(vec3 q, int octaves) { // q - точка, уже смещённа�
         amp *= 0.55;
     }
     float inner = smoothstep(0.75, 0.2, r); // у разлома облака плотнее
-    return clamp((sum / total - 0.50 + data.g * 0.14 + inner * 0.05) * 7.5, 0.0, 1.0) * profile * cover;
+    return clamp((sum / total - 0.50 + data.g * 0.14 + inner * 0.03) * 7.5, 0.0, 1.0) * profile * cover;
 }
 
 // Атмосферное рассеяние: Релей + Ми (фаза Хеньи-Гринстейна), источник света - сердце разлома
@@ -119,9 +123,11 @@ void main() {
     float backAlpha = smoothstep(1.3, 0.7, rim) * 0.95;
     vec3 back = mix(atmosphere(d, sun), splat(hit, t) * 0.45, 0.35 * smoothstep(0.2, 0.9, rim));
     float field = crack(hit);
-    float flicker = 0.85 + 0.15 * sin(t * 9.0 + rim * 20.0);
-    back += vec3(1.4, 0.55, 0.25) * pow(field, 3.0) * 0.7 * flicker;               // ореол
-    back = mix(back, vec3(2.6, 2.3, 2.1), smoothstep(0.80, 0.97, field) * flicker); // раскалённая сердцевина
+    back += vec3(0.55, 0.42, 0.40) * smoothstep(0.95, 0.1, length(hit) / radius);    // бледная дымка у центра
+    vec2 g = hit * 1.3;
+    float h = fract(sin(dot(floor(g), vec2(127.1, 311.7))) * 43758.5453);
+    back += 1.6 * step(0.975, h) * smoothstep(0.24, 0.05, length(fract(g) - 0.5)) * (0.6 + 0.4 * sin(t * 5.0 + h * 90.0));
+    back = mix(back, vec3(0.0), smoothstep(0.82, 0.95, field) * smoothstep(1.0, 0.5, rim));
 
     // молнии внутри облаков
     float beat = floor(t * 2.6);
@@ -140,7 +146,7 @@ void main() {
         vec3 p = o + d * (near + stepLen * (float(i) + jitter));
         vec3 toCore = core - p;
         float dist = length(toCore);
-        glow += (1.0 - alpha) * stepLen * exp(-dist * dist / (radius * radius * 0.014)) * 0.6 / radius;
+        glow += (1.0 - alpha) * stepLen * exp(-dist * dist / (radius * radius * 0.03)) * 0.35 / radius;
         vec3 shift = gerstner(p.xz, t);
         float dens = density(p - shift, 5);
         if (dens < 0.01) continue;
@@ -158,14 +164,43 @@ void main() {
                    + mix(vec3(0.50, 0.24, 0.20), vec3(0.24, 0.07, 0.08), height) * (1.0 + hot * 0.4);
         vec3 away = p - bolt;
         light += vec3(4.0, 3.0, 2.8) * flash * exp(-dot(away, away) / (radius * radius * 0.02));
-        vec3 c = albedo * light + vec3(1.0, 0.75, 0.55) * pow(crack(p.xz), 4.0) * reach;
-        c = 1.0 - exp(-c * 1.15);
-        float cover = 1.0 - exp(-dens * stepLen * 0.95);
+        vec3 c = 1.0 - exp(-albedo * light * 1.15);
+        float white = smoothstep(0.82, 0.48, r + (noise(p * 0.11) - 0.5) * 0.55);
+        float soft = clamp(shadow * 0.9 + height * 1.5 + (1.0 - dens) * 0.5 + (noise(p * 0.3) - 0.5) * 0.7, 0.0, 1.0); // объём на белом
+        c = mix(c, mix(vec3(0.80, 0.52, 0.47), vec3(1.25, 1.22, 1.2), soft), white);
+        float cover = 1.0 - exp(-dens * stepLen * 1.5);
         col += (1.0 - alpha) * cover * c;
         alpha += (1.0 - alpha) * cover;
     }
     back = 1.0 - exp(-back * 1.3);
     vec3 rgb = col + (1.0 - alpha) * backAlpha * back + vec3(1.0, 0.86, 0.74) * glow;
     float outAlpha = alpha + (1.0 - alpha) * backAlpha;
+    float plane = (-2.0 - o.y) / dy;
+    if (plane > 0.0) {
+        vec2 e = (o + d * plane).xz;
+        float px = max(0.8, radius * 0.016);               // "пиксели" осколков
+        vec2 cell = (floor(e / px) + 0.5) * px;
+        float ang = atan(cell.y, cell.x), rc = length(cell);
+        float size = (1.6 + radius * 0.045) * smoothstep(2.6, 4.2, t);
+        float spikes = pow(abs(sin(ang * 3.5 + noise(vec3(ang * 2.0, t * 0.8, 1.0)) * 5.0)), 7.0);
+        float edge = size * (0.45 + 0.8 * noise(vec3(cell * 0.55, t * 1.9)) + 1.9 * spikes);
+        float hole = step(rc, edge) * step(0.01, size);
+        float bits = step(0.93, fract(sin(dot(cell, vec2(41.3, 289.1))) * 43758.5453 + floor(t * 3.0) * 0.137))
+                   * step(edge, rc) * step(rc, size * 2.6);
+        float f = crack(e);
+        float reachOut = smoothstep(0.85, 0.25, length(e) / radius) * smoothstep(2.8, 4.5, t);
+        float thin = clamp((radius - 48.0) / 52.0, 0.0, 1.0) * 0.06;
+        float branch = smoothstep(0.84 + thin, 0.94 + thin * 0.8, f) * reachOut;
+        float halo = max(exp(-pow(max(rc - edge, 0.0) / max(size * 0.75, 0.01), 2.0)) * step(0.01, size),
+                         smoothstep(0.35, 0.8, f) * reachOut * 0.8) * 0.95;
+        rgb = rgb * (1.0 - halo) + vec3(1.0, 0.97, 0.95) * halo;
+        outAlpha = outAlpha * (1.0 - halo) + halo;
+        float black = max(max(hole, bits), branch);
+        rgb = rgb * (1.0 - black) + vec3(0.02, 0.0, 0.01) * black;
+        outAlpha = outAlpha * (1.0 - black) + black;
+    }
+    // миг чёрно-белого перед взмахами, как в видео
+    float gray = smoothstep(6.2, 6.6, t) * (1.0 - smoothstep(7.5, 8.1, t));
+    rgb = mix(rgb, vec3(dot(rgb, vec3(0.299, 0.587, 0.114))), gray);
     fragColor = vec4(min(rgb, vec3(1.0)), outAlpha) * Params.z;
 }

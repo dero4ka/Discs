@@ -180,13 +180,75 @@ public class CataclysmClient {
                     Vec3 from = feet.add(Math.cos(a) * 7 * grow, 0.05, Math.sin(a) * 7 * grow);
                     bolt(from, orb.add(0, 3 * grow, 0), 1.6, 0.09F, r, 0, 235);
                 }
-            } else if (t < StaffCataclysm.END - 10) {
-                Vec3 dir = StaffCataclysm.beamDir(yaw, t);
-                bolt(orb, orb.add(dir.scale(StaffCataclysm.BEAM_LENGTH)), 0.5, 0.22F, r, 0, 230);
-                for (int i = 0; i < 24; i++) { // осколки, летящие вверх вдоль луча
-                    double s = (i * 2.1 + t * 0.9) % StaffCataclysm.BEAM_LENGTH;
-                    Vec3 at = orb.add(dir.scale(s)).add(r.nextDouble() * 3 - 1.5, r.nextDouble(), r.nextDouble() * 3 - 1.5);
-                    prism(at, at.add(0, 0.35, 0), 0.14F, 0, 210);
+            }
+            if (t >= StaffCataclysm.BURST && t < StaffCataclysm.END - 10) {
+                tear(orb, StaffCataclysm.beamDir(yaw, t), t);
+            }
+        }
+
+        static float tearWidth(double s) {
+            return (float) (0.12 + 0.2 * Math.exp(-s * s / 9) + 0.9 * Math.exp(-(s - 24) * (s - 24) / 70));
+        }
+
+        /** Чёрный рваный разрыв, как в видео: ломаный столб, занозы, тонкие нити и квадратные осколки. */
+        void tear(Vec3 orb, Vec3 up, float t) {
+            Random r = new Random(77 + (long) (t / 3));
+            Vec3 x = up.cross(new Vec3(0, 0, 1)).normalize();
+            Vec3 z = up.cross(x).normalize();
+            double len = StaffCataclysm.BEAM_LENGTH * Math.min(1, (t - StaffCataclysm.BURST) / 10F);
+            Vec3 prev = orb;
+            for (double s = 2; s <= len; s += 2) {
+                float w = tearWidth(s);
+                Vec3 next = orb.add(up.scale(s)).add(x.scale((r.nextDouble() - 0.5) * w))
+                        .add(z.scale((r.nextDouble() - 0.5) * w));
+                prism(prev, next, w * (0.5F + r.nextFloat() * 0.8F), 4, 255);
+                if (r.nextInt(3) == 0) { // заноза в сторону
+                    double a = r.nextDouble() * Math.PI * 2;
+                    Vec3 tip = next.add(x.scale(Math.cos(a) * (w + 1.6))).add(z.scale(Math.sin(a) * (w + 1.6)))
+                            .add(up.scale(r.nextDouble() * 4 - 2));
+                    prism(next, tip, 0.07F, 4, 240);
+                }
+                prev = next;
+            }
+            for (int side = -1; side <= 1; side += 2) { // тонкие нити рядом
+                bolt(orb, orb.add(up.scale(len * 0.6)).add(x.scale(side * 2.6)), 1.3, 0.035F, r, 4, 225);
+            }
+            Random dust = new Random(5); // квадратные "пиксели"
+            for (int i = 0; i < 70; i++) {
+                double s = 3 + (dust.nextDouble() * 40 + t * 0.12) % 40;
+                double a = dust.nextDouble() * Math.PI * 2;
+                double d = tearWidth(s) + 0.4 + dust.nextDouble() * 3.2;
+                float half = 0.08F + dust.nextFloat() * 0.22F;
+                if (s > len) continue;
+                Vec3 at = orb.add(up.scale(s)).add(x.scale(Math.cos(a) * d)).add(z.scale(Math.sin(a) * d));
+                prism(at.add(0, -half, 0), at.add(0, half, 0), half * 1.4F, 4, 245);
+            }
+            // сразу после взрыва: чёрная масса уходит вверх и тянет ветки в небо
+            float burst = t - StaffCataclysm.BURST;
+            if (burst < 30) {
+                Vec3 mass = orb.add(up.scale(1 + burst * 0.6));
+                for (int i = 0; i < 14; i++) {
+                    Vec3 at = mass.add(r.nextDouble() * 2.4 - 1.2, r.nextDouble() * 2.4 - 1.2, r.nextDouble() * 2.4 - 1.2);
+                    float half = (0.4F + r.nextFloat() * 0.5F) * (1 - burst / 30);
+                    prism(at.add(0, -half, 0), at.add(0, half, 0), half * 1.4F, 4, 255);
+                }
+                for (int i = 0; i < 8; i++) {
+                    double a = i * Math.PI / 4 + r.nextDouble() * 0.4;
+                    double out = 3 + burst * 0.45;
+                    bolt(mass, mass.add(Math.cos(a) * out, 6 + burst * 0.5, Math.sin(a) * out), 2.2, 0.17F, r, 4, 245);
+                }
+            }
+        }
+
+        /** Сияние по обе стороны от разрыва: середина остаётся чёрной. */
+        void flank(Vec3 a, Vec3 b, float innerA, float innerB, float width, int alpha) {
+            Vec3 side = b.subtract(a).cross(cam.subtract(a)).normalize();
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec3[] q = {a.add(side.scale(sign * innerA)), a.add(side.scale(sign * (innerA + width))),
+                        b.add(side.scale(sign * (innerB + width))), b.add(side.scale(sign * innerB))};
+                int[] al = {alpha, 0, 0, alpha};
+                for (int i : new int[] {0, 1, 2, 3, 3, 2, 1, 0}) {
+                    vc.addVertex(m, (float) q[i].x, (float) q[i].y, (float) q[i].z).setColor(255, 248, 242, al[i]);
                 }
             }
         }
@@ -216,15 +278,17 @@ public class CataclysmClient {
                 prism(orb.subtract(side), orb.add(side), size * 0.07F, 255, 150);
             }
 
-            // столб света
+            // столб света: только по бокам от чёрного разрыва
             if (t >= StaffCataclysm.BURST) {
-                Vec3 end = orb.add(StaffCataclysm.beamDir(yaw, t)
-                        .scale(StaffCataclysm.BEAM_LENGTH * Math.min(1, (t - StaffCataclysm.BURST) / 10F)));
+                Vec3 up = StaffCataclysm.beamDir(yaw, t);
+                double len = StaffCataclysm.BEAM_LENGTH * Math.min(1, (t - StaffCataclysm.BURST) / 10F);
                 float w = fade * (1 + 0.15F * Mth.sin(t * 1.7F));
-                if (w > 0.01F) {
-                    prism(orb, end, 0.25F * w, 255, 200);
-                    prism(orb, end, 0.7F * w, 255, 80);
-                    prism(orb, end, 1.6F * w, 255, 30);
+                for (double at = 0; at < len; at += 4) {
+                    Vec3 a = orb.add(up.scale(at));
+                    Vec3 b = orb.add(up.scale(Math.min(len, at + 4)));
+                    float ia = tearWidth(at) * 1.5F, ib = tearWidth(at + 4) * 1.5F;
+                    flank(a, b, ia, ib, 0.9F * w, (int) (220 * fade));
+                    flank(a, b, ia, ib, 3.5F * w, (int) (75 * fade));
                 }
             }
 

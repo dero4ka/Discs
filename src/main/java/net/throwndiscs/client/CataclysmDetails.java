@@ -135,11 +135,6 @@ public class CataclysmDetails {
                     prev = next;
                 }
             }
-            // импульсы, бегущие в небо
-            for (int i = 0; i < 5; i++) {
-                double s = (t * 2.5 + i * 16) % StaffCataclysm.BEAM_LENGTH;
-                paint.prism(orb.add(up.scale(s)), orb.add(up.scale(s + 2.5)), 0.55F, 255, alpha(120 * f));
-            }
         }
         // веер-след от взмаха
         if (t > StaffCataclysm.SWEEP && t < StaffCataclysm.FINALE) {
